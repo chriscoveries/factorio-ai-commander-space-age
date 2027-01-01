@@ -37,6 +37,7 @@ pub(super) fn run(rt: &Runtime, a: &Parsed) -> Result<Json> {
     let store = ctx.store.as_ref().expect("Runtime has a world store");
     let scope = a.get("scope").as_str().unwrap();
     match scope {
+        "ship_first" => crate::execution::ship_service::observe(rt, surface),
         "dashboard" => {
             let mut out = super::dashboard::run(rt)?;
             attach_dashboard_research_bottleneck(rt, &mut out);
@@ -322,6 +323,7 @@ mod tests {
                 "get_config" => Ok(json!({"human_margin": 2, "build_mode": "instant", "free_materials": false})),
                 "get_state" => Ok(self.state.clone()),
                 "research_supply" => Ok(self.research_supply.clone()),
+                "inspect_entities" if self.state["entities"].is_array() => Ok(self.state.clone()),
                 other => Err(Error::Command(format!("unexpected observe mock call: {other}"))),
             }
         }
@@ -350,6 +352,20 @@ mod tests {
         let logistics = crate::logistics::LogisticsContext::new(settings, perception, Some(store), None, None);
         let watcher = Arc::new(crate::perception::EventWatcher::new(bridge, watch_cfg));
         (Runtime { logistics, watcher, agent_mode: false }, dir)
+    }
+
+    #[test]
+    fn ship_first_observation_is_read_only() {
+        let (rt, dir) = mock_observe_runtime(json!({"entities": [{
+            "type":"container","name":"crash-site-spaceship","x":1,"y":2,"chest":{"iron-plate":101}
+        }]}), Json::Null);
+        let args = json!({"scope":"ship_first","params":{"surface":"nauvis"}});
+        let query = super::super::registry::parse_tool_args("world_observe", &args).unwrap();
+        let report = run(&rt, &query).unwrap();
+        assert_eq!(report["read_only"], true);
+        assert_eq!(report["estimated_slots"], 2);
+        assert_eq!(report["warnings"][0], "over_stack:iron-plate");
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

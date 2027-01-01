@@ -18,11 +18,13 @@ Complete or verify trigger technologies (mine, build, craft and similar triggers
 
 ## `world_observe`
 
+Use `world_observe(scope="ship_first")` for a read-only inventory and direct feed check on Nauvis. See the [ship workflow](SHIP_FIRST.md) for scope and limitations.
+
 Factory and planet observation: a dashboard of at most about 500 tokens, plus focused queries.
 
 | Parameter | Type | Required | Values |
 |---|---|---|---|
-| `scope` | string |  | `dashboard`, `resources`, `audit`, `supply_points`, `map_tags`, `lane_spare`, `research_bottleneck`, `planet_status`, `hazard_status`, `surfaces`, `districts`, `capability` |
+| `scope` | string |  | `dashboard`, `ship_first`, `resources`, `audit`, `supply_points`, `map_tags`, `lane_spare`, `research_bottleneck`, `planet_status`, `hazard_status`, `surfaces`, `districts`, `capability` |
 | `params` | null / object |  |  |
 
 ## `world_events`

@@ -1,4 +1,6 @@
 pub(crate) mod bootstrap;
+pub(crate) mod ship_first;
+pub(crate) mod ship_service;
 pub(crate) mod starter_line;
 pub(crate) mod byproduct_sink;
 pub(crate) mod lab_spoilage_sink;

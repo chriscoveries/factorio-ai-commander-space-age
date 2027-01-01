@@ -37,7 +37,7 @@
   },
   {
    "name": "world_observe",
-   "description": "全厂与行星观测（<=500 Token 仪表盘与多维查询）：scope 可选 dashboard/resources/audit/supply_points/map_tags/lane_spare/research_bottleneck/planet_status/hazard_status/surfaces/districts/capability；dashboard 在有进行中研究时附带精简 research_bottleneck 摘要，scope=research_bottleneck 返回当前研究进度、全部所需科技包的实时产能/消耗（/s 与 /min）、按缺失科技包分组的空转实验室数、bottleneck_pack、deficit_per_s 与可读 summary（兼容无研究/触发式科技）；params 字段按 scope 白名单强校验（见 params schema）。",
+   "description": "全厂与行星观测（<=500 Token 仪表盘与多维查询）：scope 可选 dashboard/ship_first/resources/audit/supply_points/map_tags/lane_spare/research_bottleneck/planet_status/hazard_status/surfaces/districts/capability；dashboard 在有进行中研究时附带精简 research_bottleneck 摘要，scope=research_bottleneck 返回当前研究进度、全部所需科技包的实时产能/消耗（/s 与 /min）、按缺失科技包分组的空转实验室数、bottleneck_pack、deficit_per_s 与可读 summary（兼容无研究/触发式科技）；params 字段按 scope 白名单强校验（见 params schema）。",
    "inputSchema": {
     "additionalProperties": false,
     "properties": {
@@ -46,6 +46,7 @@
       "description": "观测维度",
       "enum": [
        "dashboard",
+       "ship_first",
        "resources",
        "audit",
        "supply_points",
@@ -161,7 +162,7 @@
        }
       ],
       "default": null,
-      "description": "按 scope 严格校验（未知键报错，*必填）：dashboard={}; resources={radius=128}; audit={radius?}; supply_points={item*, item_name?}; map_tags={}; lane_spare={samples?, interval_s?}; research_bottleneck={surface?}; planet_status={surface?}; hazard_status={surface?}; surfaces={}; districts={surface?}; capability={surface?, build_mode?}"
+      "description": "按 scope 严格校验（未知键报错，*必填）：dashboard={}; ship_first={surface?}; resources={radius=128}; audit={radius?}; supply_points={item*, item_name?}; map_tags={}; lane_spare={samples?, interval_s?}; research_bottleneck={surface?}; planet_status={surface?}; hazard_status={surface?}; surfaces={}; districts={surface?}; capability={surface?, build_mode?}"
      }
     },
     "type": "object"
