@@ -1,0 +1,27 @@
+{
+  "surface": "nauvis",
+  "anchor": ["crash-site-spaceship", 0, 0],
+  "radius": 100,
+  "agents": {"builder-1": "Example builder", "logistics-1": "Example courier"},
+  "routes": [
+    {
+      "key": "steam-1",
+      "source": ["mine", 25, 20],
+      "target": ["boiler", 15, 12.5],
+      "item": "coal",
+      "slot": "fuel",
+      "priority": 0,
+      "low": 12,
+      "high": 40,
+      "rate": 14,
+      "batch": 20,
+      "radius": 10
+    }
+  ],
+  "research": ["automation-2", "advanced-material-processing"],
+  "expansion": {
+    "builder": "builder-1",
+    "goals": {"automation-science-pack": 24, "logistic-science-pack": 24},
+    "coal_source": ["mine", 25, 20]
+  }
+}
