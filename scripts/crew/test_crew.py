@@ -14,6 +14,7 @@ from graph import project, requirements
 from policy import Route, Site, plan
 from research import choose
 from run import Shift, configure
+from supervisor import Supervisor
 
 HOME = Site('crash-site-spaceship',0,0)
 SRC = Site('mine',10,10)
@@ -210,6 +211,32 @@ class Graph(unittest.TestCase):
             self.assertEqual(grow(rpc,cfg,{},path,True)['stage'],'reconcile_submission')
             rpc.assert_not_called()
 
+    def test_output_is_verified_from_a_change_and_triggers_replan(self):
+        cfg=dict(config(),expansion=dict(builder='a',coal_source=list(SRC),goals={'coal':10}))
+        shift=Shift(cfg)
+        supervisor=Supervisor(cfg,None)
+        furnace=Site('stone-furnace',2,2)
+        sites_now={furnace:dict(type='furnace',output={'iron-plate':3})}
+        route=dict(key='plates',item='iron-plate',source=list(furnace),target=list(HOME),
+                   slot='chest',low=30,high=100)
+        snap=dict(tick=100,recipes={},installed={},production={},
+                  deposits=dict(total_clusters=0,clusters=[]))
+        def observe(tick):
+            return supervisor.tick(None,shift,dict(tick=tick),{},sites_now,True,False,lambda:True)
+        with patch('supervisor.grow',return_value=dict(stage='stock_present',routes=[route])), \
+             patch('supervisor.survey',return_value=snap) as survey_mock:
+            self.assertFalse(observe(100)['cell']['increase_observed'])
+            self.assertEqual(len(shift.routes),2)
+            self.assertEqual(observe(200)['cell']['state'],'no_net_change')
+            sites_now[furnace]['output']['iron-plate']=6
+            result=observe(400)
+            self.assertTrue(result['cell']['increase_observed'])
+            self.assertIn('replan',result)
+            self.assertEqual(survey_mock.call_count,2)
+            sites_now[furnace]['output']['iron-plate']=100
+            self.assertEqual(observe(600)['cell']['state'],'output_full')
+            self.assertNotIn('replan',observe(700))
+
     def test_research_never_displaces_a_queue(self):
         tech={'next':dict(i=[['red',1],['green',1]])}
         status=dict(available=['next'])
@@ -254,7 +281,7 @@ class Graph(unittest.TestCase):
             self.assertFalse(ledger.exists())
             self.assertEqual(grow(call,cfg,{'a':worker()},ledger,True)['stage'],'submitted')
             result=grow(call,cfg,{'a':worker()},ledger,True)
-            self.assertEqual(result['stage'],'producing')
+            self.assertEqual(result['stage'],'stock_present')
             self.assertEqual(len(built),1)
             self.assertEqual(len(configure(dict(cfg,routes=cfg['routes']+result['routes']))),4)
 

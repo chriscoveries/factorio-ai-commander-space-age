@@ -38,7 +38,7 @@ def grow(call, cfg, crew, ledger, apply, active=lambda: True):
         if furnace not in by_site or Site('burner-mining-drill',x,y) not in by_site:
             return dict(stage='site_changed')
         plates = (by_site[furnace].get('output') or {}).get(pair['plate'],0)
-        return dict(stage='producing' if plates else 'commissioning',output=plates,job=saved['job'],
+        return dict(stage='stock_present' if plates else 'commissioning',output=plates,job=saved['job'],
                     routes=supply_routes(pair,spec['coal_source'],cfg['anchor']))
 
     snapshot = survey(call,surface,cfg['radius'],hub.pos())

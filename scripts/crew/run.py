@@ -10,8 +10,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 from bridge import Bridge
 from policy import Route, Site, plan, free
 from graph import project, survey
-from research import advance
-from expand import grow
+from supervisor import Supervisor
 
 
 def configure(cfg):
@@ -43,6 +42,9 @@ class Shift:
         self.totals = Counter()
         self.activity = {}
         self.time = {k:Counter() for k in cfg['agents']}
+
+    def set_cell(self, routes):
+        self.routes = configure(dict(self.cfg,routes=self.cfg['routes']+routes))
 
     def step(self, state, crew, sites, send=None, recover=None):
         tick = state['tick']
@@ -132,7 +134,9 @@ def main():
     parser.add_argument('--apply', action='store_true')
     parser.add_argument('--build-one',action='store_true',help='allow one new starter pair per receipt')
     parser.add_argument('--survey',action='store_true',help='report current resources and graph only')
-    parser.add_argument('--minutes',type=int,default=10,choices=range(1,61),metavar='1..60')
+    duration = parser.add_mutually_exclusive_group()
+    duration.add_argument('--minutes',type=int,default=10,choices=range(1,61),metavar='1..60')
+    duration.add_argument('--session',action='store_true',help='until disconnect, stop file or lost save guards')
     parser.add_argument('--interval',type=int,default=10,choices=range(2,31),metavar='2..30')
     parser.add_argument('--stop-file', type=Path)
     opt = parser.parse_args()
@@ -144,10 +148,8 @@ def main():
         print(json.dumps(dict(snapshot=snap,projection=project(snap,cfg['expansion']['goals'])),indent=2))
         return
     stop = opt.stop_file or opt.config.with_suffix('.stop')
-    end = time.monotonic()+60*opt.minutes
-    next_research = 0
-    next_expansion = 0
-    commissioned = False
+    end = float('inf') if opt.session else time.monotonic()+60*opt.minutes
+    supervisor = Supervisor(cfg,opt.config.with_suffix('.build.json'))
 
     def active():
         return not stop.exists() and time.monotonic() < end
@@ -165,22 +167,7 @@ def main():
                        (lambda job: active() and bridge.recover_idle(job)) if opt.apply else None)
         if row:
             row['plan_and_dispatch_us'] = (time.perf_counter_ns()-decision_start)//1000
-            if cfg.get('expansion') and s['tick']>=next_expansion and active():
-                progress = grow(bridge.call,cfg,a,opt.config.with_suffix('.build.json'),
-                                opt.apply and opt.build_one,active)
-                row['expansion'] = progress
-                if progress.get('routes') and not commissioned:
-                    shift.routes = configure(dict(cfg,routes=cfg['routes']+progress['routes']))
-                    commissioned = True
-                elif commissioned and not progress.get('routes'):
-                    shift.routes = configure(cfg)
-                    commissioned = False
-                next_expansion = s['tick']+(600 if progress['stage'] in ('submitted','construction') else 3600)
-            if cfg.get('research') and s['tick']>=next_research and not s['research'].get('current'):
-                labs = [set(e.get('input') or {}) for e in m.values() if e['type']=='lab']
-                supplied = set.intersection(*labs) if labs else set()
-                row['research'] = advance(bridge.call,cfg['research'],supplied,opt.apply,active)
-                next_research = s['tick']+600
+            row.update(supervisor.tick(bridge.call,shift,s,a,m,opt.apply,opt.build_one,active))
             print(json.dumps(row,separators=(',',':')),flush=True)
         if not opt.apply:
             break

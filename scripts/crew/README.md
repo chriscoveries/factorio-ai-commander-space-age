@@ -23,7 +23,7 @@ python scripts/crew/run.py shift.json --bridge /path/to/fai-rcon --apply --minut
 
 With **--apply**, the shift sends normal character orders and may append one configured available technology at a time when there is no active or queued research and all observed labs have the required packs. Omit research to disable it. Add **--build-one** only when ready to spend the builder's existing drill and furnace on one new pair. Supply the expansion object for construction or survey. Omitting expansion runs just the configured routes and optional research.
 
-Stop with Ctrl+C or create `shift.stop` beside `shift.json`. The controller preserves existing in-game orders. The stop file must be absent to start another shift. The duration runs in wall minutes, bounded to one hour. Paused game ticks generate no additional work after the initial sample. New orders stop on clock rollback, a large tick gap, a roster or anchor mismatch, loss of connection or process exit. The bridge has no unique save ID here. Stop before changing saves. Run one writer per save and keep the JSONL log private.
+Stop with Ctrl+C or create `shift.stop` beside `shift.json`. The controller preserves existing in-game orders. The stop file must be absent to start another shift. Duration defaults to ten wall minutes. Choose either `--minutes 1..60` or `--session` to continue while the current game is connected. No startup service is installed. Paused game ticks generate no additional work after the initial sample. New orders stop on clock rollback, a large tick gap, a roster or anchor mismatch, loss of connection or process exit. The bridge has no unique save ID here. Stop before changing saves. Run one writer per save and keep the JSONL log private.
 
 ## Constraints and units
 
@@ -34,6 +34,8 @@ Stop with Ctrl+C or create `shift.stop` beside `shift.json`. The controller pres
 - New footprint estimates assume assembling machine 1, stone furnaces and burner drills. Machine tile counts exclude logistics, fuel and power. Only the direct-feed template has a physical placement probe. It needs a 2×2 ore patch and a 2×2 adjoining clear furnace site. A one-tile perimeter adds 16 clearance tiles. Probes are dry runs. The controller never submits the perimeter as construction. It does not guarantee a walkable path from the builder or reserve that area against later changes.
 
 ## Recovery and evidence
+
+The local supervisor follows the receipt from submission through completion, adds the supply edges, and records output changes on each observation. Starting with a full buffer cannot establish ongoing production. An observed increase triggers a fresh resource survey and demand calculation. The supervisor repeats this calculation every game minute while the cell is present. A constant output may hide simultaneous production and consumption. The log distinguishes a full buffer from a rising count. A forecast indicates what is missing and grants no additional construction authority.
 
 One construction receipt per configuration limits expansion. Before submitting the pair, the controller writes `shift.build.json`. An ambiguous submission requires reconciliation against job status. Preserve that receipt. After a successful build, the controller verifies the job identity, two completed placements and both entities before deriving fuel and ship delivery routes. Plate output is recorded independently. A full ship suppresses delivery. A failed or partially completed build earns no completed pair. There is no automatic demolition or replacement.
 
