@@ -156,6 +156,7 @@
       "kind": "literal",
       "values": [
        "dashboard",
+       "ship_first",
        "resources",
        "audit",
        "supply_points",
@@ -212,6 +213,7 @@
     "default_variant": null,
     "variants": {
      "dashboard": "EmptySpec",
+     "ship_first": "ObserveSurfaceParams",
      "resources": "ObserveResourcesParams",
      "audit": "ObserveAuditParams",
      "supply_points": "ObserveSupplyPointsParams",
