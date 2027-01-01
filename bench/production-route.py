@@ -24,7 +24,9 @@ class Snapshot:
     spare_kw: int = 100
     required_kw: int = 250  # Example incremental load plus reserve
     power_satisfied: bool = True
+    green_made_per_min: float = 0
     green_consumed_per_min: float = 0
+    green_research_advanced: bool = False
     sustained_ticks: int = 0
     target_per_min: int = 5
     free_engineers: int = 3
@@ -41,7 +43,10 @@ def evaluate(s):
         raise ValueError("invalid target, power budget or free crew count")
     if s.research == "paused":
         return {"status": "paused", "goals": []}
-    if (s.research == "active" and s.lab_count > 0 and s.power_satisfied
+    if (s.research == "active" and s.lab_count > 0 and s.power_satisfied and s.red_ready
+            and s.green_recipe == "unlocked" and s.green_assemblers > 0
+            and s.green_research_advanced
+            and s.green_made_per_min >= s.green_consumed_per_min
             and s.green_consumed_per_min >= s.target_per_min
             and s.sustained_ticks >= 3600):
         return {"status": "checkpoint_met", "goals": []}
@@ -70,7 +75,8 @@ def evaluate(s):
         if not s.inserters_available:
             candidates.append("diagnose_inserter_supply")
         if s.green_assemblers:
-            if s.green_consumed_per_min < s.target_per_min:
+            if (s.green_consumed_per_min < s.target_per_min
+                    or s.green_made_per_min < s.green_consumed_per_min):
                 candidates.append("trace_green_to_lab")
         elif (s.belts_available and s.inserters_available and s.power_satisfied
               and s.spare_kw >= s.required_kw and s.lab_count > 0):
@@ -96,7 +102,8 @@ class RouteTests(unittest.TestCase):
         self.assertEqual(evaluate(s)["goals"], ["plan_green_line"])
         s = replace(s, green_assemblers=1)
         self.assertEqual(evaluate(s)["goals"], ["trace_green_to_lab"])
-        s = replace(s, green_consumed_per_min=6, sustained_ticks=3600)
+        s = replace(s, green_made_per_min=6, green_consumed_per_min=6,
+                    green_research_advanced=True, sustained_ticks=3600)
         self.assertEqual(evaluate(s)["status"], "checkpoint_met")
 
     def test_starter(self):
@@ -120,10 +127,21 @@ class RouteTests(unittest.TestCase):
 
     def test_measure_actual_consumption(self):
         s = Snapshot(research="active", green_recipe="unlocked", green_assemblers=1,
-                     green_consumed_per_min=5, sustained_ticks=3599)
+                     green_made_per_min=5, green_consumed_per_min=5,
+                     green_research_advanced=True, sustained_ticks=3599)
         self.assertEqual(evaluate(s)["status"], "measuring")
         self.assertEqual(evaluate(replace(s, sustained_ticks=3600))["status"],
                          "checkpoint_met")
+
+    def test_consumption_alone_cannot_pass(self):
+        s = Snapshot(research="active", green_recipe="unlocked", green_assemblers=1,
+                     green_made_per_min=6, green_consumed_per_min=6,
+                     green_research_advanced=True, sustained_ticks=3600)
+        for change in (dict(red_ready=False), dict(green_recipe="locked"),
+                       dict(green_assemblers=0), dict(green_made_per_min=5),
+                       dict(green_research_advanced=False), dict(power_satisfied=False)):
+            with self.subTest(change=change):
+                self.assertNotEqual(evaluate(replace(s, **change))["status"], "checkpoint_met")
 
     def test_do_not_override_player_or_double_assign(self):
         self.assertEqual(evaluate(Snapshot(research="paused"))["goals"], [])

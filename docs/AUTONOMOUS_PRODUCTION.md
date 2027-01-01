@@ -6,6 +6,10 @@ Start from a partially built Nauvis factory in character mode. Let Commander ado
 
 ## Offline experiment
 
+The collector must establish a continuous window using game ticks. Reset it on missing observations, a save change, backwards ticks, or a failed supply condition. Require red supply, an unlocked green recipe, a green producer and measured research progress on a technology that consumes green packs. Only set `green_research_advanced` after a progress increase on that technology or a matching completion event in the window. Count green packs made and used over the same interval. A shrinking stockpile cannot satisfy the checkpoint. Aggregate statistics alone cannot establish which line supplied a lab.
+
+Record the save identity, starting tick, settings, game and bridge versions, and ordered event ticks independently of the consumable bridge queue. A model call count must come from the component making the requests. Treat a missing counter as unknown. Mark preexisting milestones as observed at startup if their original ticks are unavailable.
+
 Run `python bench/production-route.py` and `python bench/production-route.py --test`. The program ranks candidate goals from an example observation. It has no game connection. Passing a JSON file supplies a complete alternate snapshot using the fields of `Snapshot`. The replay test provides a sequence of observations, including a delayed power upgrade and a player-built line. It does not simulate production or measure a real completion time.
 
 The example has a supplied red lab, no queued research, existing belts and inserters, no observed green producer and 100 kW of spare power. The 250 kW forecast is illustrative. A live planner must estimate incremental load from its selected machines and reserve, check recipe unlocks and distinguish a deliberately paused queue from an empty queue. Only pass available technologies whose prerequisites, pack supply and relevance to the route have been verified. The alphabetical tie-breaker is for reproducibility.
